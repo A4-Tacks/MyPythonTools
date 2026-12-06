@@ -58,15 +58,21 @@ if path.exists(dirpath):
     class OutputToExistsPath(Exception): ...
     raise OutputToExistsPath(repr(dirpath))
 
+def is_title(line):
+    return (
+        isinstance(line, str) and
+        not line.startswith("  ") and
+        not line.startswith("　") and
+        line.strip(ws) and
+        not re.match(r"^[-=]|^(.)\1{3}", line)
+    )
+
 with open(file, encoding=encoding) as file:
     pages = []
     current = []
 
     for line in file:
-        is_title = not line.startswith(" ") and not line.startswith("　") and line.strip(ws)
-        is_title = is_title and len(current) > 2 and not re.match(r"^[-=]|^(.)\1{3}", line)
-
-        if is_title:
+        if len(current) > 2 and is_title(line):
             if current:
                 pages.append(current)
                 current = []
@@ -86,6 +92,9 @@ while len(pages) > chunk_size:
 
 def name_of(it) -> str:
     if isinstance(it, list):
+        for _, line in zip(range(5), it):
+            if is_title(line):
+                return name_of(line)
         return name_of(it[0])
     pure = re.sub(r"/", "|", it.strip(ws))
     kind = re.sub(r"(?:(章)|[,.，。？！?!…]).*", lambda x:x[1], pure)
