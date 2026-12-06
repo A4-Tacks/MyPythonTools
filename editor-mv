@@ -4,7 +4,6 @@
 
 from sys import argv, stderr, exit
 from os import replace, remove, getenv, isatty, listdir, path
-from collections.abc import Iterable
 from getopt import gnu_getopt, GetoptError
 from tempfile import mkstemp
 from subprocess import run
@@ -53,7 +52,7 @@ if not args:
     print(f"ParseArg: FILE count by zero", file=stderr)
     exit(2)
 
-def edit_names(files: list[str], clear=True) -> Iterable[tuple[str, str]]:
+def edit_names(files: list[str], clear=True) -> tuple[list[str], list[str]]:
     if clear:
         with open(tmp, "w", encoding=ENCODING) as file:
             print(*args, sep=RS, end=RS, file=file, flush=True)
@@ -75,16 +74,24 @@ def edit_names(files: list[str], clear=True) -> Iterable[tuple[str, str]]:
             exit(4)
         return edit_names(files, clear=inp != "c")
 
-    return zip(files, dst_files)
+    return files, dst_files
 
 
 def main(files: list[str]) -> None:
     global EXIT_CODE
 
-    for src, dst in edit_names(files):
+    srcs, dsts = edit_names(files)
+    srcs_set = set(srcs)
+    moving = []
+    for src, dst in zip(srcs, dsts):
         if src == dst:
             continue
+        if dst in srcs_set:
+            raise Warning(f"Do not move to src path: {src!r} -> {dst!r}")
 
+        moving.append((src, dst))
+
+    for src, dst in moving:
         try:
             replace(src, dst)
         except OSError as e:
