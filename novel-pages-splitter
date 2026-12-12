@@ -102,8 +102,9 @@ def name_of(it) -> str:
         return name_of(it[0])
     pure = re.sub(r"/", "|", it.strip(ws))
     kind = re.sub(r"(?:(章)|[,.，。？！?!…]).*", lambda x:x[1], pure)
-    kind = re.sub(r"^第| ", "", kind)
-    return kind[:6].strip()
+    kind = re.sub(r"^正文\s*", "", kind)
+    kind = re.sub(r"^第", "", kind)
+    return kind[:7].strip()
 
 def build(it, prefix):
     is_leaf = isinstance(it[0], str)
